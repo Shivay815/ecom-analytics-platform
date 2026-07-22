@@ -1,19 +1,20 @@
 .PHONY: setup load build test lint export all clean
 
-DBT := dbt --project-dir dbt --profiles-dir dbt
+DBT_FLAGS := --project-dir dbt --profiles-dir dbt
 
 setup:            ## install deps + dbt packages
 	pip install -r requirements.txt
-	$(DBT) deps
+	dbt deps $(DBT_FLAGS)
 
 load:             ## extract-load Olist data into DuckDB
 	python ingest/load_raw.py
 
 build:            ## run + test all dbt models
-	$(DBT) build
+	dbt deps $(DBT_FLAGS)
+	dbt build $(DBT_FLAGS)
 
 test:             ## dbt tests only
-	$(DBT) test
+	dbt test $(DBT_FLAGS)
 
 lint:             ## lint all model SQL
 	sqlfluff lint dbt/models
