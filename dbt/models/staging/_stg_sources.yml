@@ -1,0 +1,30 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Olist e-commerce data loaded by ingest/load_raw.py. The loader enforces
+      an ingestion contract (expected files + minimum row counts) before any
+      table is replaced.
+    schema: raw
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: {count: 24, period: hour}
+      error_after: {count: 48, period: hour}
+    tables:
+      - name: orders
+        description: One row per order (~99k orders, 2016-2018).
+      - name: order_items
+        description: One row per item within an order.
+      - name: order_payments
+        description: One row per payment instrument used on an order.
+      - name: order_reviews
+        description: Post-purchase reviews, 1-5 score plus free text.
+      - name: customers
+        description: One row per order-customer; customer_unique_id identifies the person.
+      - name: products
+        description: Product catalog with dimensions and category (Portuguese).
+      - name: sellers
+        description: Marketplace sellers with location.
+      - name: category_translation
+        description: Portuguese -> English product category names.

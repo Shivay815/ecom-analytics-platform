@@ -1,0 +1,119 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: >
+      Order fact at order grain, incrementally materialized (delete+insert on
+      the purchase-timestamp high-water mark). The source of truth for order
+      counts, revenue, and delivery performance.
+    tests:
+      - dbt_expectations.expect_table_row_count_to_be_between:
+          min_value: 95000
+          max_value: 110000
+    columns:
+      - name: order_id
+        description: Primary key.
+        tests: [unique, not_null]
+      - name: customer_unique_id
+        description: Person-level identifier (a person can hold many customer_ids).
+        tests: [not_null]
+      - name: order_status
+        tests: [not_null]
+      - name: gross_revenue
+        description: Items revenue + freight for the order.
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 50000
+      - name: delivery_days
+        description: Days from purchase to customer delivery; null until delivered.
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 250
+
+  - name: dim_customers
+    description: One row per real person, aggregated across orders.
+    columns:
+      - name: customer_unique_id
+        tests: [unique, not_null]
+      - name: lifetime_orders
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 1
+      - name: lifetime_revenue
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+
+  - name: dim_products
+    description: Product dimension with English categories and sales rollups.
+    columns:
+      - name: product_id
+        tests: [unique, not_null]
+      - name: category
+        tests: [not_null]
+
+  - name: fct_customer_ltv
+    description: >
+      The single governed definition of customer lifetime value, at
+      customer_unique_id grain with cohort attributes.
+    columns:
+      - name: customer_unique_id
+        tests: [unique, not_null]
+      - name: ltv
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+      - name: avg_order_value
+        tests: [not_null]
+      - name: cohort_month
+        tests: [not_null]
+
+  - name: agg_monthly_kpis
+    description: Monthly executive KPIs consumed by the dashboard headline row.
+    columns:
+      - name: order_month
+        tests: [unique, not_null]
+      - name: revenue
+        tests: [not_null]
+      - name: late_delivery_rate
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 1
+
+  - name: agg_cohort_retention
+    description: Monthly cohort × month-offset retention matrix.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [cohort_month, month_offset]
+    columns:
+      - name: retention_pct
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+              max_value: 100
+
+exposures:
+  - name: executive_dashboard
+    label: E-commerce Executive Dashboard (Streamlit)
+    type: dashboard
+    maturity: high
+    url: https://shivanshu-analytics.streamlit.app/Analytics_Platform
+    description: >
+      Live Streamlit dashboard reading agg_monthly_kpis, agg_cohort_retention,
+      dim_products, and fct_customer_ltv exports.
+    depends_on:
+      - ref('agg_monthly_kpis')
+      - ref('agg_cohort_retention')
+      - ref('dim_products')
+      - ref('fct_customer_ltv')
+    owner:
+      name: Shivanshu
+      email: shivanshu@numberlabs.io

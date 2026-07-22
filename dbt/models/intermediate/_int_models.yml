@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: int_order_items_agg
+    description: Order-level rollup of line items.
+    columns:
+      - name: order_id
+        tests: [unique, not_null]
+      - name: gross_revenue
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+
+  - name: int_payments_pivoted
+    description: Order-level payment totals and mix.
+    columns:
+      - name: order_id
+        tests: [unique, not_null]
+      - name: total_paid
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+
+  - name: int_orders_enriched
+    description: Order grain enriched with customer, revenue, payment, review, delivery.
+    columns:
+      - name: order_id
+        tests: [unique, not_null]
+      - name: customer_unique_id
+        tests: [not_null]

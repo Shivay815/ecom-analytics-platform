@@ -1,0 +1,52 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 2 * * *" # nightly: catches source drift and keeps freshness honest
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Cache raw dataset
+        uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: olist-raw-v1
+
+      - name: Lint SQL
+        run: sqlfluff lint dbt/models
+
+      - name: Extract-load (ingestion contract enforced)
+        run: python ingest/load_raw.py
+
+      - name: dbt deps
+        run: dbt deps --project-dir dbt --profiles-dir dbt
+
+      - name: dbt build (models + 78 tests)
+        run: dbt build --project-dir dbt --profiles-dir dbt
+
+      - name: Source freshness
+        run: dbt source freshness --project-dir dbt --profiles-dir dbt
+
+      - name: Export hub artifacts
+        run: python ingest/export_marts.py
+
+      - name: Upload hub artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: hub-data
+          path: hub_data/

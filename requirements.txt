@@ -1,0 +1,7 @@
+dbt-duckdb>=1.9
+duckdb>=1.1
+sqlfluff>=3.2
+pyarrow>=17.0
+# Optional: production warehouse target
+# dbt-bigquery>=1.9
+sqlfluff-templater-dbt>=3.2
