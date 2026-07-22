@@ -27,14 +27,14 @@ jobs:
           path: data/raw
           key: olist-raw-v1
 
-      - name: Lint SQL
-        run: sqlfluff lint dbt/models
-
       - name: Extract-load (ingestion contract enforced)
         run: python ingest/load_raw.py
 
       - name: dbt deps
         run: dbt deps --project-dir dbt --profiles-dir dbt
+
+      - name: Lint SQL
+        run: sqlfluff lint dbt/models
 
       - name: dbt build (models + 78 tests)
         run: dbt build --project-dir dbt --profiles-dir dbt
