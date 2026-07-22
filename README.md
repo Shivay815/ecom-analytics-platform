@@ -8,6 +8,8 @@ End-to-end analytics engineering on 100k real e-commerce orders: raw CSVs →
 ingestion contract → DuckDB/BigQuery warehouse → 17 layered dbt models →
 78 automated tests → parquet artifacts → live Streamlit dashboard.
 
+![Executive dashboard — live pipeline output](docs/dashboard-overview.png)
+
 ## TL;DR (30-second version)
 
 A single governed source of truth for revenue, LTV, and delivery-performance
@@ -67,6 +69,10 @@ flowchart LR
 | Sources | Freshness SLA (warn 24h / error 48h on `_loaded_at`) |
 | Staging | Keys `unique` + `not_null`; `accepted_values` on statuses & payment types; `relationships` back to orders; value-range contracts (prices ≥ 0, review scores 1–5, purchase dates in the dataset window) via `dbt-expectations` |
 | Marts | Grain uniqueness on every mart; row-count anomaly bounds on `fct_orders`; `late_delivery_rate` bounded [0, 1]; retention bounded [0, 100] |
+
+Cohort retention and LTV-by-state, straight from the marts:
+
+![Cohort retention view](docs/dashboard-cohorts.png)
 
 ## 5. Verified Numbers (from this pipeline, at head)
 
